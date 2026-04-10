@@ -1,8 +1,27 @@
 import { Timestamp } from 'firebase/firestore';
-import type { Movie, Showtime, Theater, TicketWithDetails } from '../types';
+import type { Movie, Showtime, Theater, TicketWithDetails, UserProfile } from '../types';
 
+/** User id cố định cho luồng demo không Firebase (AuthContext). */
+export const MOCK_DEMO_USER_UID = 'mock-demo-guest';
+
+/**
+ * Mock bật mặc định khi `__DEV__`. Tắt: `EXPO_PUBLIC_USE_MOCK_DATA=false`.
+ * Bật ép: `EXPO_PUBLIC_USE_MOCK_DATA=true`.
+ */
 export function isDemoMode(): boolean {
-  return process.env.EXPO_PUBLIC_USE_MOCK_DATA === 'true';
+  if (process.env.EXPO_PUBLIC_USE_MOCK_DATA === 'false') return false;
+  if (process.env.EXPO_PUBLIC_USE_MOCK_DATA === 'true') return true;
+  return typeof __DEV__ !== 'undefined' && __DEV__;
+}
+
+export function getMockGuestProfile(): UserProfile {
+  return {
+    id: MOCK_DEMO_USER_UID,
+    name: 'Khách demo',
+    email: 'demo@cgv.mock',
+    avatarUrl: '',
+    createdAt: Timestamp.now(),
+  };
 }
 
 const POSTER = (seed: string) => `https://picsum.photos/seed/${seed}/400/600`;

@@ -6,7 +6,9 @@ export function DemoBanner(): React.JSX.Element {
   return (
     <View style={styles.wrap} accessibilityRole="text">
       <Text style={styles.label}>DEMO UI</Text>
-      <Text style={styles.hint}>Dữ liệu giả — tắt EXPO_PUBLIC_USE_MOCK_DATA để dùng Firestore thật.</Text>
+      <Text style={styles.hint}>
+        Mock mặc định khi dev. Tắt: EXPO_PUBLIC_USE_MOCK_DATA=false
+      </Text>
     </View>
   );
 }

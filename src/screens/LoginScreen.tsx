@@ -11,6 +11,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../hooks/useAuth';
+import { useDemoMode } from '../hooks/useDemoMode';
 import { ErrorText } from '../components/ErrorText';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../utils/theme';
@@ -19,7 +20,8 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function LoginScreen(): React.JSX.Element {
   const navigation = useNavigation<Nav>();
-  const { login, signInWithGoogle, googleRequestReady } = useAuth();
+  const { login, signInWithGoogle, googleRequestReady, enterDemoGuest } = useAuth();
+  const demo = useDemoMode();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -57,6 +59,15 @@ export function LoginScreen(): React.JSX.Element {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.headline}>Welcome back</Text>
         <Text style={styles.sub}>Sign in to book tickets</Text>
+        {demo ? (
+          <Pressable
+            onPress={enterDemoGuest}
+            style={({ pressed }) => [styles.demoBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.demoBtnTitle}>Chạy demo (không cần Firebase)</Text>
+            <Text style={styles.demoBtnSub}>Phim mẫu → suất → ghế → đặt vé → xem vé (toàn mock)</Text>
+          </Pressable>
+        ) : null}
         {error ? <ErrorText message={error} /> : null}
         <Text style={styles.label}>Email</Text>
         <TextInput
@@ -170,5 +181,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     marginTop: spacing.sm,
+  },
+  demoBtn: {
+    borderWidth: 1,
+    borderColor: colors.primaryContainer,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+    backgroundColor: colors.card,
+  },
+  demoBtnTitle: {
+    color: colors.primaryContainer,
+    fontWeight: '700',
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  demoBtnSub: {
+    color: colors.onSurfaceVariant,
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: spacing.xs,
   },
 });

@@ -147,15 +147,17 @@ EXPO_PUBLIC_FIREBASE_APP_ID=...
 
 Restart the dev server after changes.
 
-### Demo UI (mock data, không cần Firestore)
+### Demo UI (mock — phim → suất → ghế → vé)
 
-Để demo giao diện nhanh (phim, suất chiếu, vé, đặt vé in-memory):
+- **Development (`npx expo start`):** mock **bật mặc định** (phim mẫu, suất, vé, đặt vé chỉ trong RAM).
+- Trên màn **Đăng nhập**, bấm **「Chạy demo (không cần Firebase)」** để vào app không cần tài khoản thật.
+- Tắt mock khi dev: thêm vào `.env`:
 
 ```env
-EXPO_PUBLIC_USE_MOCK_DATA=true
+EXPO_PUBLIC_USE_MOCK_DATA=false
 ```
 
-Bật flag này rồi `npx expo start -c`. Tắt (`false` hoặc xóa dòng) khi cần dữ liệu Firestore thật.
+Ép bật mock (cả khi build release): `EXPO_PUBLIC_USE_MOCK_DATA=true`. Sau đó `npx expo start -c`.
 
 ### Option B — edit `src/firebase/firebase.config.ts`
 

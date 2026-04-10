@@ -19,19 +19,32 @@ import {
 } from '../services/auth.service';
 import { getUserProfile, updateUserPushToken } from '../services/firestore.service';
 import { registerForPushNotificationsAsync } from '../services/fcm.service';
+import { getMockGuestProfile, isDemoMode, MOCK_DEMO_USER_UID } from '../mocks/demoData';
 import type { UserProfile } from '../types';
 
 WebBrowser.maybeCompleteAuthSession();
+
+function createMockFirebaseUser(): User {
+  return {
+    uid: MOCK_DEMO_USER_UID,
+    email: 'demo@cgv.mock',
+    displayName: 'Khách demo',
+    emailVerified: true,
+    isAnonymous: false,
+  } as User;
+}
 
 type AuthContextValue = {
   user: User | null;
   profile: UserProfile | null;
   initializing: boolean;
+  isDemoGuest: boolean;
   register: (name: string, email: string, password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  enterDemoGuest: () => void;
   googleRequestReady: boolean;
 };
 
@@ -43,11 +56,6 @@ const iosClientId = (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '').trim();
 
 const hasGoogleEnv = Boolean(webClientId || androidClientId || iosClientId);
 
-/**
- * expo-auth-session uses `config.androidClientId ?? config.clientId` on Android (see `Google.js`).
- * Setting `clientId` ensures a valid fallback when only `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set.
- * Placeholder avoids invariant throws when OAuth is disabled (`googleRequestReady` is false).
- */
 function buildGoogleAuthConfig(): Parameters<typeof Google.useAuthRequest>[0] {
   const web = webClientId || undefined;
   const placeholder = '__missing_google_oauth_client_id__';
@@ -63,29 +71,38 @@ function buildGoogleAuthConfig(): Parameters<typeof Google.useAuthRequest>[0] {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const [user, setUser] = useState<User | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [demoGuest, setDemoGuest] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [initializing, setInitializing] = useState(true);
+
+  const user = useMemo((): User | null => {
+    if (demoGuest && isDemoMode()) {
+      return createMockFirebaseUser();
+    }
+    return firebaseUser;
+  }, [demoGuest, firebaseUser]);
 
   const googleAuthConfig = useMemo(() => buildGoogleAuthConfig(), []);
   const [request, response, promptAsync] = Google.useAuthRequest(googleAuthConfig);
 
   const refreshProfile = useCallback(async () => {
-    if (!user?.uid) {
+    if (demoGuest && isDemoMode()) {
+      setProfile(getMockGuestProfile());
+      return;
+    }
+    if (!firebaseUser?.uid) {
       setProfile(null);
       return;
     }
-    const p = await getUserProfile(user.uid);
+    const p = await getUserProfile(firebaseUser.uid);
     setProfile(p);
-  }, [user?.uid]);
+  }, [firebaseUser?.uid, demoGuest]);
 
   useEffect(() => {
     let first = true;
     const unsub = subscribeAuth((u) => {
-      setUser(u);
-      if (!u) {
-        setProfile(null);
-      }
+      setFirebaseUser(u);
       if (first) {
         first = false;
         setInitializing(false);
@@ -95,20 +112,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (firebaseUser) {
+      setDemoGuest(false);
+    }
+  }, [firebaseUser]);
+
+  useEffect(() => {
+    if (demoGuest && isDemoMode()) {
+      setProfile(getMockGuestProfile());
+      return;
+    }
+    if (!firebaseUser) {
+      if (!demoGuest) {
+        setProfile(null);
+      }
+      return;
+    }
+    void refreshProfile();
+  }, [firebaseUser, demoGuest, refreshProfile]);
+
+  useEffect(() => {
+    if (demoGuest) return;
+    if (!firebaseUser) return;
     let cancelled = false;
     (async () => {
       await refreshProfile();
       const token = await registerForPushNotificationsAsync();
-      if (!cancelled && token && user.uid) {
-        await updateUserPushToken(user.uid, token);
+      if (!cancelled && token && firebaseUser.uid) {
+        await updateUserPushToken(firebaseUser.uid, token);
         await refreshProfile();
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [user, refreshProfile]);
+  }, [firebaseUser, demoGuest, refreshProfile]);
 
   useEffect(() => {
     if (response?.type !== 'success') return;
@@ -138,9 +176,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     await promptAsync();
   }, [request, promptAsync]);
 
+  const enterDemoGuest = useCallback(() => {
+    if (!isDemoMode()) return;
+    setDemoGuest(true);
+  }, []);
+
   const signOut = useCallback(async () => {
-    await authSignOut();
+    setDemoGuest(false);
     setProfile(null);
+    try {
+      await authSignOut();
+    } catch {
+      /* no Firebase session */
+    }
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -148,14 +196,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       user,
       profile,
       initializing,
+      isDemoGuest: demoGuest && isDemoMode(),
       register,
       login,
       signInWithGoogle,
       signOut,
       refreshProfile,
+      enterDemoGuest,
       googleRequestReady: Boolean(request && hasGoogleEnv),
     }),
-    [user, profile, initializing, register, login, signInWithGoogle, signOut, refreshProfile, request]
+    [user, profile, initializing, demoGuest, register, login, signInWithGoogle, signOut, refreshProfile, enterDemoGuest, request]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
