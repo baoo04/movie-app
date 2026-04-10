@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "CGV Movies",
+    "slug": "cgv-firebase",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "cgvfirebase",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "sounds": []
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow access to photos to set your avatar."
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.cgvfirebase.movies"
+    },
+    "ios": {
+      "bundleIdentifier": "com.cgvfirebase.movies",
+      "supportsTablet": true
+    }
+  }
+}
